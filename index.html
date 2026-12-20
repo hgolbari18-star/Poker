@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پوکر هولدم</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Tahoma,Vazirmatn,sans-serif;background:#0f0f12;color:#eee;min-height:100vh}
+.hidden{display:none!important}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;padding:10px 14px;font-size:15px;color:#111;background:#f5c542;font-weight:bold}
+button:disabled{opacity:.35;cursor:not-allowed}
+
+/* ---------- Setup ---------- */
+#setup{max-width:520px;margin:30px auto;padding:24px;background:#1a1a20;border-radius:18px;box-shadow:0 0 40px #000a}
+h1{text-align:center;color:#f5c542;margin-bottom:6px}
+.sub{text-align:center;color:#999;font-size:14px;margin-bottom:18px}
+.label{margin:18px 0 8px;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.pick{padding:10px 0;border-radius:10px;background:#2b2b33;text-align:center;font-size:16px;cursor:pointer}
+.pick.sel{background:#f5c542;color:#111;font-weight:bold}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.presets button{background:#2b2b33;color:#eee;font-weight:normal;padding:6px 10px;font-size:13px}
+#buyVal{font-size:24px;color:#f5c542;text-align:center;margin-top:8px;font-weight:bold}
+input[type=range]{width:100%;accent-color:#f5c542}
+.info{margin-top:14px;color:#aaa;font-size:14px;text-align:center}
+#startBtn{width:100%;margin-top:22px;padding:14px;font-size:18px}
+
+/* ---------- Game ---------- */
+#game{max-width:1100px;margin:0 auto;padding:10px}
+#topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:14px;color:#ccc}
+#stopBtn{background:#d9534f;color:#fff}
+#table{position:relative;height:460px;max-width:900px;margin:0 auto}
+#felt{position:absolute;left:6%;right:6%;top:10%;bottom:10%;background:radial-gradient(ellipse at center,#14824f 0%,#0b5d3b 70%,#063d26 100%);border:12px solid #5a3a1e;border-radius:50%;box-shadow:inset 0 0 40px #000a,0 10px 30px #000}
+#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:90%;z-index:2}
+#pot{font-size:18px;font-weight:bold;margin-bottom:8px;text-shadow:0 1px 2px #000}
+#board{display:flex;gap:6px;justify-content:center;min-height:66px}
+#banner{margin-top:8px;color:#f5c542;font-size:14px;min-height:20px;text-shadow:0 1px 2px #000}
+#seats{position:absolute;inset:0}
+.seat{position:absolute;transform:translate(-50%,-50%);width:120px;text-align:center;background:#1c1c24ee;border:2px solid #333;border-radius:12px;padding:6px;transition:.3s;z-index:3}
+.seat.turn{border-color:#f5c542;box-shadow:0 0 14px #f5c542aa}
+.seat.out{opacity:.3}
+.seat .nm{font-size:13px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .ch{font-size:12px;color:#7fdc9d;direction:ltr}
+.seat .st{font-size:11px;color:#bbb;min-height:14px}
+.seat .cards{display:flex;gap:3px;justify-content:center;margin:4px 0;min-height:42px}
+.seat .card{width:30px;height:42px;font-size:11px}
+.seat .bet{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);background:#f5c542;color:#111;font-size:11px;font-weight:bold;padding:1px 6px;border-radius:8px;direction:ltr;white-space:nowrap}
+.dealer{position:absolute;top:-8px;right:-8px;background:#fff;color:#111;border-radius:50%;width:20px;height:20px;line-height:20px;font-size:11px;font-weight:bold}
+.card{width:46px;height:64px;background:#fff;color:#111;border-radius:6px;display:flex;flex-direction:column;justify-content:space-between;padding:3px 4px;font-weight:bold;font-size:15px;direction:ltr;box-shadow:0 2px 5px #0008}
+.card.red{color:#c0182b}
+.card .su{align-self:flex-end;font-size:15px}
+.card.back{background:repeating-linear-gradient(45deg,#7a1f2b 0 4px,#a03040 4px 8px);border:2px solid #fff}
+.card.ph{background:transparent;border:2px dashed #ffffff55;box-shadow:none}
+
+/* ---------- Controls ---------- */
+#controls{margin-top:14px;background:#1a1a20;border-radius:14px;padding:12px}
+#acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#acts button{padding:14px 6px;font-size:15px}
+#btnFold{background:#d9534f;color:#fff}
+#btnAllin{background:#8e44ad;color:#fff}
+#raiseRow{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+#raiseRow input[type=range]{flex:1;min-width:150px}
+#raiseNum{width:130px;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#eee;direction:ltr;text-align:center}
+#presetRow{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+#presetRow button{background:#2b2b33;color:#eee;font-weight:normal;font-size:13px;padding:6px 10px}
+#nextBtn{width:100%;margin-top:10px;padding:14px;font-size:17px;background:#2ecc71;color:#111}
+#log{margin-top:12px;background:#0c0c10;border-radius:12px;padding:10px;height:170px;overflow-y:auto;font-size:13px;line-height:1.8;color:#bbb}
+#log .me{color:#f5c542}
+
+/* ---------- Overlay ---------- */
+#overlay{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
+#overBox{background:#1a1a20;border-radius:18px;padding:24px;max-width:460px;width:100%;text-align:center}
+#overBox table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+#overBox td,#overBox th{padding:6px;border-bottom:1px solid #333;text-align:center}
+.pos{color:#7fdc9d}.neg{color:#ff6b6b}
+
+@media(max-width:600px){
+  #table{height:440px}
+  .seat{width:92px}
+  .seat .nm{font-size:11px}
+  #acts{grid-template-columns:1fr 1fr}
+  .card{width:36px;height:50px;font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <h1>♠ پوکر هولدم ♥</h1>
+  <div class="sub">بازی با حریف‌های هوش مصنوعی</div>
+  <div class="label">تعداد بازیکن‌ها (شامل شما)</div>
+  <div class="grid" id="countGrid"></div>
+  <div class="label">ورودی هر بازیکن</div>
+  <input type="range" id="buyRange" min="1000" max="100000" step="1000" value="10000">
+  <div id="buyVal"></div>
+  <div class="presets" id="buyPresets"></div>
+  <div class="info" id="blindInfo"></div>
+  <button id="startBtn">شروع بازی</button>
+</div>
+
+<div id="game" class="hidden">
+  <div id="topbar">
+    <span id="handInfo"></span>
+    <button id="stopBtn">⏹ توقف و خروج</button>
+  </div>
+  <div id="table">
+    <div id="felt"></div>
+    <div id="center">
+      <div id="pot"></div>
+      <div id="board"></div>
+      <div id="banner"></div>
+    </div>
+    <div id="seats"></div>
+  </div>
+
+  <div id="controls">
+    <div id="acts">
+      <button id="btnFold">فولد</button>
+      <button id="btnCall">چک</button>
+      <button id="btnRaise">ریز</button>
+      <button id="btnAllin">آل‌این</button>
+    </div>
+    <div id="raiseRow">
+      <input type="range" id="raiseRange">
+      <input type="number" id="raiseNum">
+    </div>
+    <div id="presetRow">
+      <button data-p="min">حداقل</button>
+      <button data-p="half">½ پات</button>
+      <button data-p="pot">پات</button>
+      <button data-p="max">آل‌این</button>
+    </div>
+    <button id="nextBtn" class="hidden">دست بعدی ▶</button>
+  </div>
+
+  <div id="log"></div>
+</div>
+
+<div id="overlay" class="hidden"><div id="overBox"></div></div>
+
+<script>
+/* ================= Utilities ================= */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
+const SUITS = ['♠', '♥', '♦', '♣'];
+const RANKS = {14:'A',13:'K',12:'Q',11:'J',10:'10',9:'9',8:'8',7:'7',6:'6',5:'5',4:'4',3:'3',2:'2'};
+const CAT_NAMES = ['کارت بالا','یک جفت','دو جفت','سه تایی','استریت','فلاش','فول‌هاوس','کاره','استریت فلاش'];
+const STREET_FA = {preflop:'پری‌فلاپ', flop:'فلاپ', turn:'ترن', river:'ریور'};
+const BUY_PRESETS = [1000, 5000, 10000, 25000, 50000, 100000];
+
+const PERSONAS = [
+  {name:'آرش',    agg:0.75, tight:0.45, bluff:0.20},
+  {name:'نیلوفر', agg:0.35, tight:0.85, bluff:0.04},
+  {name:'کیان',   agg:0.50, tight:0.60, bluff:0.10},
+  {name:'سارا',   agg:0.65, tight:0.30, bluff:0.30},
+  {name:'مانی',   agg:0.55, tight:0.70, bluff:0.08},
+  {name:'لیلا',   agg:0.60, tight:0.50, bluff:0.15},
+  {name:'دیوید',  agg:0.40, tight:0.90, bluff:0.05},
+  {name:'ژانت',   agg:0.80, tight:0.25, bluff:0.25},
+];
+const TALK_RAISE = ['بیا ببینم!', 'این یکی رو نمی‌تونی نادیده بگیری.', 'امروز حسش خوبه.', 'جرئتش رو داری؟'];
+const TALK_FOLD  = ['دفعه بعد شانس با من.', 'باشه، این دست مال تو.'];
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+let S = null;
+let stopReq = false, humanRes = null, nextRes = null, turnInfo = null;
+let selCount = 4;
+class StopSig extends Error {}
+
+function fullDeck(){
+  const d = [];
+  for (let s = 0; s < 4; s++) for (let r = 2; r <= 14; r++) d.push({r, s});
+  return d;
+}
+function shuffle(a){
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ================= Hand evaluation ================= */
+function eval5(c){
+  const ranks = c.map(x => x.r).sort((a, b) => b - a);
+  const flush = c.every(x => x.s === c[0].s);
+  let sh = 0;
+  if (new Set(ranks).size === 5){
+    if (ranks[0] - ranks[4] === 4) sh = ranks[0];
+    else if (ranks.join() === '14,5,4,3,2') sh = 5;
+  }
+  const enc = (cat, k) => { let v = cat; for (let i = 0; i < 5; i++) v = v * 15 + (k[i] || 0); return v; };
+  if (sh && flush) return enc(8, [sh]);
+
+  const cnt = {};
+  for (const r of ranks) cnt[r] = (cnt[r] || 0) + 1;
+  const g = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a] || b - a);
+  const n = g.map(r => cnt[r]);
+
+  if (n[0] === 4) return enc(7, [g[0], g[1]]);
+  if (n[0] === 3 && n[1] === 2) return enc(6, [g[0], g[1]]);
+  if (flush) return enc(5, ranks);
+  if (sh) return enc(4, [sh]);
+  if (n[0] === 3) return enc(3, [g[0], g[1], g[2]]);
+  if (n[0] === 2 && n[1] === 2) return enc(2, [g[0], g[1], g[2]]);
+  if (n[0] === 2) return enc(1, [g[0], g[1], g[2], g[3]]);
+  return enc(0, ranks);
+}
+function best5(c){
+  let best = -1;
+  const n = c.length;
+  for (let a = 0; a < n; a++)
+  for (let b = a + 1; b < n; b++)
+  for (let d = b + 1; d < n; d++)
+  for (let e = d + 1; e < n; e++)
+  for (let f = e + 1; f < n; f++){
+    const v = eval5([c[a], c[b], c[d], c[e], c[f]]);
+    if (v > best) best = v;
+  }
+  return best;
+}
+function handName(v){
+  const cat = Math.floor(v / 759375);
+  if (cat === 8 && Math.floor(v / 50625) % 15 === 14) return 'رویال فلاش';
+  return CAT_NAMES[cat];
+}
+
+/* Monte Carlo equity against `opp` random hands */
+function equity(hole, board, opp, iters){
+  const known = new Set([...hole, ...board].map(c => c.r * 4 + c.s));
+  const rest = fullDeck().filter(c => !known.has(c.r * 4 + c.s));
+  let wins = 0, ties = 0;
+  for (let it = 0; it < iters; it++){
+    const d = rest.slice();
+    let k = 0;
+    const draw = () => {
+      const j = k + Math.floor(Math.random() * (d.length - k));
+      const t = d[k]; d[k] = d[j]; d[j] = t;
+      return d[k++];
+    };
+    const b = board.slice();
+    while (b.length < 5) b.push(draw());
+    const my = best5(hole.concat(b));
+    let lost = false, tie = false;
+    for (let o = 0; o < opp; o++){
+      const ov = best5([draw(), draw()].concat(b));
+      if (ov > my){ lost = true; break; }
+      if (ov === my) tie = true;
+    }
+    if (lost) continue;
+    if (tie) ties++; else wins++;
+  }
+  return (wins + ties * 0.5) / iters;
+}
+
+/* ================= Setup UI ================= */
+function blindsFor(buy){
+  const bb = Math.max(10, Math.round(buy / 500) * 10);
+  return {bb, sb: bb / 2};
+}
+function buildSetup(){
+  const g = $('countGrid'); g.innerHTML = '';
+  for (let n = 2; n <= 8; n++){
+    const d = document.createElement('div');
+    d.className = 'pick' + (n === selCount ? ' sel' : '');
+    d.textContent = n;
+    d.onclick = () => { selCount = n; buildSetup(); };
+    g.appendChild(d);
+  }
+  const pr = $('buyPresets'); pr.innerHTML = '';
+  BUY_PRESETS.forEach(v => {
+    const b = document.createElement('button');
+    b.textContent = fmt(v);
+    b.onclick = () => { $('buyRange').value = v; updateBuy(); };
+    pr.appendChild(b);
+  });
+  updateBuy();
+}
+function updateBuy(){
+  const v = Number($('buyRange').value);
+  const {sb, bb} = blindsFor(v);
+  $('buyVal').textContent = fmt(v);
+  $('blindInfo').textContent = `بلایند: ${fmt(sb)} / ${fmt(bb)}`;
+}
+$('buyRange').oninput = updateBuy;
+$('startBtn').onclick = startGame;
+
+/* ================= Game start ================= */
+function startGame(){
+  const buy = Number($('buyRange').value);
+  const {sb, bb} = blindsFor(buy);
+  const picks = shuffle(PERSONAS.slice()).slice(0, selCount - 1);
+  const players = [{name:'شما', human:true, chips:buy, persona:null}]
+    .concat(picks.map(ps => ({name:ps.name, persona:ps, human:false, chips:buy})));
+  players.forEach((p, i) => Object.assign(p, {
+    id:i, hole:[], bet:0, inPot:0, folded:false, allIn:false, acted:false,
+    inHand:false, lastAct:'', showCards:false, value:0
+  }));
+  S = {players, buy, sb, bb, dealer:-1, board:[], street:'preflop', currentBet:0, minRaise:bb, turn:-1, banner:''};
+  stopReq = false; humanRes = null; nextRes = null; turnInfo = null;
+
+  $('setup').classList.add('hidden');
+  $('game').classList.remove('hidden');
+  $('overlay').classList.add('hidden');
+  $('nextBtn').classList.add('hidden');
+  $('log').innerHTML = '';
+  setControls(false);
+  logMsg(`بازی شروع شد — ورودی هر بازیکن ${fmt(buy)} | بلایند ${fmt(sb)}/${fmt(bb)}`);
+  render();
+  gameLoop();
+}
+
+/* ================= Helpers ================= */
+function logMsg(t, mine){
+  const d = document.createElement('div');
+  d.textContent = t;
+  if (mine) d.className = 'me';
+  const L = $('log');
+  L.appendChild(d);
+  L.scrollTop = L.scrollHeight;
+}
+function checkStop(){ if (stopReq) throw new StopSig(); }
+function liveCount(){ return S.players.filter(p => p.inHand && !p.folded).length; }
+function potTotal(){ return S.players.reduce((a, p) => a + p.inPot, 0); }
+function nextSeat(from, pred){
+  const n = S.players.length;
+  for (let k = 1; k <= n; k++){
+    const i = ((from + k) % n + n) % n;
+    if (pred(S.players[i])) return i;
+  }
+  return -1;
+}
+function commit(p, amt){
+  amt = Math.max(0, Math.min(amt, p.chips));
+  p.chips -= amt; p.bet += amt; p.inPot += amt;
+  if (p.chips === 0 && amt > 0) p.allIn = true;
+  return amt;
+}
+function cardHTML(c){
+  const red = c.s === 1 || c.s === 2;
+  return `<div class="card${red ? ' red' : ''}"><span>${RANKS[c.r]}</span><span class="su">${SUITS[c.s]}</span></div>`;
+}
+function resetStreet(){
+  S.players.forEach(p => {
+    p.bet = 0; p.acted = false;
+    if (!p.folded && !p.allIn) p.lastAct = '';
+  });
+  S.currentBet = 0;
+  S.minRaise = S.bb;
+}
+
+/* ================= Main loop ================= */
+async function gameLoop(){
+  try{
+    while (true){
+      checkStop();
+      if (S.players[0].chips <= 0) return endGame('lost');
+      if (S.players.filter(p => p.chips > 0).length <= 1) return endGame('won');
+      await playHand();
+      render();
+      await waitNext();
+    }
+  }catch(e){
+    if (e instanceof StopSig) endGame('stopped');
+    else { console.error(e); alert('خطا: ' + e.message); }
+  }
+}
+
+function waitNext(){
+  return new Promise(res => { nextRes = res; $('nextBtn').classList.remove('hidden'); });
+}
+$('nextBtn').onclick = () => {
+  $('nextBtn').classList.add('hidden');
+  if (nextRes){ const r = nextRes; nextRes = null; r(); }
+};
+
+/* ================= One hand ================= */
+async function playHand(){
+  const P = S.players, n = P.length;
+  P.forEach(p => Object.assign(p, {
+    hole:[], bet:0, inPot:0, folded:false, allIn:false, acted:false,
+    lastAct:'', showCards:false, value:0, inHand: p.chips > 0
+  }));
+  S.board = []; S.banner = ''; S.turn = -1; S.street = 'preflop';
+
+  S.dealer = nextSeat(S.dealer, p => p.inHand);
+  const heads = P.filter(p => p.inHand).length === 2;
+  const sbI = heads ? S.dealer : nextSeat(S.dealer, p => p.inHand);
+  const bbI = nextSeat(sbI, p => p.inHand);
+
+  logMsg('—— دست جدید ——');
+  const deck = shuffle(fullDeck());
+  for (let r = 0; r < 2; r++)
+    for (let k = 1; k <= n; k++){
+      const p = P[(S.dealer + k) % n];
+      if (p.inHand) p.hole.push(deck.pop());
+    }
+
+  const a1 = commit(P[sbI], S.sb);
+  P[sbI].lastAct = 'SB';
+  logMsg(`${P[sbI].name} بلایند کوچک ${fmt(a1)}`, P[sbI].human);
+  const a2 = commit(P[bbI], S.bb);
+  P[bbI].lastAct = 'BB';
+  logMsg(`${P[bbI].name} بلایند بزرگ ${fmt(a2)}`, P[bbI].human);
+
+  S.currentBet = Math.max(...P.map(p => p.bet));
+  S.minRaise = S.bb;
+  render();
+
+  await bettingRound((bbI + 1) % n);
+
+  for (const [name, cnt] of [['flop', 3], ['turn', 1], ['river', 1]]){
+    if (liveCount() <= 1) break;
+    resetStreet();
+    for (let i = 0; i < cnt; i++) S.board.push(deck.pop());
+    S.street = name;
+    logMsg(`—— ${STREET_FA[name]} ——`);
+    render();
+    await sleep(450); checkStop();
+    await bettingRound((S.dealer + 1) % n);
+  }
+
+  if (liveCount() <= 1) await awardUncontested();
+  else await showdown();
+}
+
+/* ================= Betting ================= */
+function needsAct(p){
+  return p.inHand && !p.folded && !p.allIn && (!p.acted || p.bet < S.currentBet);
+}
+function findActor(from){
+  const n = S.players.length;
+  for (let k = 0; k < n; k++){
+    const i = (from + k) % n;
+    if (needsAct(S.players[i])) return i;
+  }
+  return -1;
+}
+async function bettingRound(start){
+  let idx = start;
+  while (true){
+    if (liveCount() <= 1) return;
+    idx = findActor(idx);
+    if (idx < 0) return;
+    const p = S.players[idx];
+    S.turn = idx;
+    render();
+    const act = p.human ? await humanTurn(p) : await aiTurn(p);
+    S.turn = -1;
+    applyAction(p, act);
+    checkStop();
+    render();
+    idx = (idx + 1) % S.players.length;
+  }
+}
+
+function applyAction(p, act){
+  p.acted = true;
+  const toCall = S.currentBet - p.bet;
+
+  if (act.type === 'fold'){
+    p.folded = true; p.lastAct = 'فولد';
+    logMsg(`${p.name}: فولد`, p.human);
+    if (!p.human && Math.random() < 0.3) logMsg(`${p.name}: «${pick(TALK_FOLD)}»`);
+    return;
+  }
+
+  if (act.type === 'raise'){
+    const to = Math.min(act.to, p.bet + p.chips);
+    if (to > S.currentBet){
+      const inc = to - S.currentBet;
+      commit(p, to - p.bet);
+      if (inc >= S.minRaise) S.minRaise = inc;
+      S.currentBet = to;
+      p.lastAct = p.allIn ? 'آل‌این' : 'ریز';
+      logMsg(`${p.name}: ${p.allIn ? 'آل‌این' : 'ریز'} به ${fmt(to)}`, p.human);
+      if (!p.human && Math.random() < 0.3) logMsg(`${p.name}: «${pick(TALK_RAISE)}»`);
+      return;
+    }
+  }
+
+  if (toCall <= 0){
+    p.lastAct = 'چک';
+    logMsg(`${p.name}: چک`, p.human);
+    return;
+  }
+  const paid = commit(p, toCall);
+  p.lastAct = p.allIn ? 'آل‌این' : 'کال';
+  logMsg(`${p.name}: ${p.allIn ? 'آل‌این' : 'کال'} ${fmt(paid)}`, p.human);
+}
+
+/* ================= Human turn ================= */
+function setControls(on){
+  ['btnFold','btnCall','btnRaise','btnAllin','raiseRange','raiseNum'].forEach(id => $(id).disabled = !on);
+  document.querySelectorAll('#presetRow button').forEach(b => b.disabled = !on);
+}
+function setRaiseVal(v){
+  $('raiseRange').value = v;
+  $('raiseNum').value = v;
+  $('btnRaise').textContent = `ریز به ${fmt(Number(v))}`;
+}
+$('raiseRange').oninput = () => setRaiseVal($('raiseRange').value);
+$('raiseNum').oninput = () => setRaiseVal($('raiseNum').value);
+
+function humanTurn(p){
+  const toCall = S.currentBet - p.bet;
+  const maxTo = p.bet + p.chips;
+  const minTo = Math.min(S.currentBet + S.minRaise, maxTo);
+  const canRaise = maxTo > S.currentBet;
+  turnInfo = {toCall, minTo, maxTo};
+
+  setControls(true);
+  $('btnCall').textContent = toCall > 0 ? `کال ${fmt(Math.min(toCall, p.chips))}` : 'چک';
+  $('btnRaise').disabled = !canRaise;
+  $('raiseRow').classList.toggle('hidden', !canRaise);
+  $('presetRow').classList.toggle('hidden', !canRaise);
+
+  const rr = $('raiseRange'), rn = $('raiseNum');
+  rr.min = minTo; rr.max = maxTo; rr.step = 1;
+  rn.min = minTo; rn.max = maxTo;
+  setRaiseVal(minTo);
+
+  return new Promise(res => { humanRes = res; });
+}
+function humanAct(a){
+  if (!humanRes) return;
+  const r = humanRes; humanRes = null;
+  setControls(false);
+  r(a);
+}
+$('btnFold').onclick = () => humanAct({type:'fold'});
+$('btnCall').onclick = () => humanAct({type:'call'});
+$('btnAllin').onclick = () => { if (turnInfo) humanAct({type:'raise', to: turnInfo.maxTo}); };
+$('btnRaise').onclick = () => {
+  if (!turnInfo) return;
+  let v = Math.round(Number($('raiseNum').value));
+  if (isNaN(v)) v = turnInfo.minTo;
+  v = Math.max(turnInfo.minTo, Math.min(turnInfo.maxTo, v));
+  humanAct({type:'raise', to: v});
+};
+document.querySelectorAll('#presetRow button').forEach(b => b.onclick = () => {
+  if (!turnInfo) return;
+  const {toCall, minTo, maxTo} = turnInfo;
+  const pot = potTotal();
+  const m = b.dataset.p;
+  let v;
+  if (m === 'min') v = minTo;
+  else if (m === 'half') v = S.currentBet + Math.round((pot + toCall) / 2);
+  else if (m === 'pot') v = S.currentBet + pot + toCall;
+  else v = maxTo;
+  setRaiseVal(Math.round(Math.max(minTo, Math.min(maxTo, v))));
+});
+
+/* ================= AI ================= */
+async function aiTurn(p){
+  await sleep(700 + Math.random() * 900);
+  checkStop();
+
+  const ps = p.persona;
+  const toCall = S.currentBet - p.bet;
+  const pot = potTotal();
+  const opp = S.players.filter(q => q !== p && q.inHand && !q.folded).length;
+  const eq = equity(p.hole, S.board, Math.max(1, opp), opp > 4 ? 180 : 300);
+  // هم‌ارزش heads-up: برای تصمیم‌های تهاجمی در میز شلوغ
+  const h = Math.pow(Math.max(eq, 1e-3), 1 / Math.max(1, opp));
+  const noise = (Math.random() - 0.5) * 0.08;
+  const e = eq + noise;
+  const hs = h + noise;
+  const r = Math.random();
+  const maxTo = p.bet + p.chips;
+  const canRaise = maxTo > S.currentBet;
+  const potOdds = toCall > 0 ? toCall / (pot + toCall) : 0;
+  const need = potOdds + 0.03 + 0.1 * ps.tight;
+
+  const raise = f => {
+    let to = Math.round(S.currentBet + f * (pot + toCall));
+    to = Math.max(to, S.currentBet + S.minRaise);
+    return {type:'raise', to: Math.min(to, maxTo)};
+  };
+
+  if (toCall <= 0){
+    if (canRaise){
+      if (hs > 0.75 && r < 0.45 + 0.5 * ps.agg) return raise(0.5 + 0.3 * ps.agg);
+      if (hs > 0.6 && r < ps.agg * 0.5) return raise(0.4 + 0.2 * ps.agg);
+      if (r < ps.bluff * 0.4) return raise(0.4);
+    }
+    return {type:'check'};
+  }
+
+  if (canRaise){
+    if (hs > 0.8 && r < 0.4 + 0.5 * ps.agg) return raise(0.8 + 0.3 * ps.agg);
+    if (hs > 0.65 && r < ps.agg * 0.4) return raise(0.7);
+    if (r < ps.bluff * 0.25 && toCall < pot * 0.5) return raise(0.7);
+  }
+  if (e >= need) return {type:'call'};
+  if (toCall <= p.chips * 0.03 && e >= potOdds * 0.8) return {type:'call'};
+  return {type:'fold'};
+}
+
+/* ================= Showdown & pots ================= */
+function buildPots(){
+  const P = S.players;
+  const rem = P.map(p => p.inPot);
+  const pots = [];
+  while (rem.some(x => x > 0)){
+    const lvl = Math.min(...rem.filter(x => x > 0));
+    let amt = 0;
+    const elig = [];
+    P.forEach((p, i) => {
+      if (rem[i] > 0){
+        amt += Math.min(rem[i], lvl);
+        if (!p.folded) elig.push(i);
+      }
+    });
+    P.forEach((p, i) => { if (rem[i] > 0) rem[i] -= Math.min(rem[i], lvl); });
+    if (!elig.length && pots.length) pots[pots.length - 1].amount += amt;
+    else pots.push({amount: amt, elig});
+  }
+  return pots;
+}
+
+async function awardUncontested(){
+  const w = S.players.find(p => p.inHand && !p.folded);
+  const total = potTotal();
+  w.chips += total;
+  S.players.forEach(p => p.inPot = 0);
+  S.banner = `${w.name} بدون رقابت ${fmt(total)} برد`;
+  logMsg(S.banner, w.human);
+  render();
+}
+
+async function showdown(){
+  const P = S.players;
+  await sleep(500); checkStop();
+  P.filter(p => p.inHand && !p.folded).forEach(p => {
+    p.showCards = true;
+    p.value = best5(p.hole.concat(S.board));
+  });
+  const msgs = [];
+  for (const pot of buildPots()){
+    if (!pot.elig.length) continue;
+    let best = -1, win = [];
+    for (const i of pot.elig){
+      const v = P[i].value;
+      if (v > best){ best = v; win = [i]; }
+      else if (v === best) win.push(i);
+    }
+    const share = Math.floor(pot.amount / win.length);
+    const left = pot.amount - share * win.length;
+    win.forEach(i => P[i].chips += share);
+    P[win[0]].chips += left;
+    msgs.push(`${win.map(i => P[i].name).join(' و ')} با ${handName(best)} ${fmt(pot.amount)} برد`);
+  }
+  P.forEach(p => p.inPot = 0);
+  S.banner = msgs.join(' | ');
+  msgs.forEach(m => logMsg(m));
+  render();
+}
+
+/* ================= Rendering ================= */
+function render(){
+  const P = S.players, n = P.length;
+  $('handInfo').textContent = `بلایند ${fmt(S.sb)}/${fmt(S.bb)}${STREET_FA[S.street] ? ' — ' + STREET_FA[S.street] : ''}`;
+  $('pot').textContent = `پات: ${fmt(potTotal())}`;
+
+  const b = [];
+  for (let i = 0; i < 5; i++) b.push(S.board[i] ? cardHTML(S.board[i]) : '<div class="card ph"></div>');
+  $('board').innerHTML = b.join('');
+
+  const T = $('table');
+  const W = T.offsetWidth || 900, H = T.offsetHeight || 460;
+  const rx = W / 2 - 70, ry = H / 2 - 70;
+  const seats = $('seats');
+  seats.innerHTML = '';
+
+  P.forEach((p, i) => {
+    const th = Math.PI / 2 + 2 * Math.PI * i / n;
+    const x = W / 2 + rx * Math.cos(th);
+    const y = H / 2 + ry * Math.sin(th);
+    const out = !p.inHand && p.chips <= 0;
+    const show = p.human || p.showCards;
+
+    let cards = '';
+    if (p.hole.length && (!p.folded || p.human)){
+      cards = p.hole.map(c => show ? cardHTML(c) : '<div class="card back"></div>').join('');
+    }
+    let st;
+    if (out) st = 'حذف شد';
+    else if (p.folded) st = 'فولد';
+    else if (p.allIn) st = 'آل‌این';
+    else st = p.lastAct || '';
+
+    const el = document.createElement('div');
+    el.className = 'seat' + (S.turn === i ? ' turn' : '') + (out ? ' out' : '');
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.innerHTML = `
+      ${i === S.dealer ? '<div class="dealer">D</div>' : ''}
+      <div class="nm">${p.name}</div>
+      <div class="ch">${fmt(p.chips)}</div>
+      <div class="cards">${cards}</div>
+      <div class="st">${st}</div>
+      ${p.bet > 0 ? `<div class="bet">${fmt(p.bet)}</div>` : ''}`;
+    seats.appendChild(el);
+  });
+
+  $('banner').textContent = S.banner || '';
+}
+
+/* ================= Stop & end ================= */
+function requestStop(){
+  stopReq = true;
+  if (humanRes){ const r = humanRes; humanRes = null; setControls(false); r({type:'fold'}); }
+  if (nextRes){ const r = nextRes; nextRes = null; r(); }
+}
+$('stopBtn').onclick = () => {
+  if (confirm('بازی متوقف و از میز خارج شوید؟')) requestStop();
+};
+
+function endGame(reason){
+  if (reason === 'stopped') S.players.forEach(p => { p.chips += p.inPot; p.inPot = 0; });
+  S.turn = -1;
+  $('nextBtn').classList.add('hidden');
+  setControls(false);
+  render();
+
+  const title = {
+    stopped: 'بازی متوقف شد',
+    lost: 'شما ورشکست شدید 😢',
+    won: 'تبریک! همه حریف‌ها حذف شدند 🏆'
+  }[reason];
+
+  const rows = [...S.players].sort((a, b) => b.chips - a.chips).map((p, i) => {
+    const d = p.chips - S.buy;
+    return `<tr><td>${i + 1}</td><td>${p.name}</td><td>${fmt(p.chips)}</td>
+            <td class="${d >= 0 ? 'pos' : 'neg'}">${d >= 0 ? '+' : '-'}${fmt(Math.abs(d))}</td></tr>`;
+  }).join('');
+
+  $('overBox').innerHTML = `
+    <h2>${title}</h2>
+    <table>
+      <tr><th>#</th><th>بازیکن</th><th>چیپ</th><th>سود/زیان</th></tr>
+      ${rows}
+    </table>
+    <button id="againBtn">بازی جدید</button>`;
+  $('overlay').classList.remove('hidden');
+  $('againBtn').onclick = () => {
+    $('overlay').classList.add('hidden');
+    $('game').classList.add('hidden');
+    $('setup').classList.remove('hidden');
+    buildSetup();
+  };
+}
+
+buildSetup();
+</script>
+</body>
+</html>
